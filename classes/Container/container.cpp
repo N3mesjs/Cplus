@@ -21,3 +21,19 @@ Container::Iterator& Container::Iterator::operator++(){
         return *this;
     }
 }
+
+Container::Iterator Container::begin() const {
+    Iterator aux;
+    aux.punt = first;
+    return aux;
+}
+
+Container::Iterator Container::end() const {
+    Iterator aux;
+    aux.punt = nullptr;
+    return aux;
+}
+
+int& Container::operator[](const Container::Iterator& it) const {
+    return it.punt->info;
+}
