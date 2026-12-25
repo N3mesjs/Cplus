@@ -12,12 +12,18 @@ class Bolletta {
                 Nodo* next;
         };
         Nodo* first;
+
+        static Nodo* Copia(Nodo*);
+        static void Distruggi(Nodo*);
     public:
         Bolletta();
+        Bolletta(const Bolletta&);
         bool Vuota() const;
         void aggiungiTelefonata(const Telefonata&);
         void rimuoviTelefonata(const Telefonata&);
         Telefonata estraiUna();
+
+        Bolletta& operator=(const Bolletta&);
 };
 
 #endif
