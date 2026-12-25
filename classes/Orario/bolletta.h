@@ -8,16 +8,19 @@ class Bolletta {
             public: 
                 Nodo();
                 Nodo(const Telefonata&, Nodo*);
+                ~Nodo();
+                
                 Telefonata info;
                 Nodo* next;
         };
         Nodo* first;
 
-        static Nodo* Copia(Nodo*);
+        static Nodo* Copia(const Nodo*);
         static void Distruggi(Nodo*);
     public:
         Bolletta();
         Bolletta(const Bolletta&);
+        ~Bolletta();
         bool Vuota() const;
         void aggiungiTelefonata(const Telefonata&);
         void rimuoviTelefonata(const Telefonata&);

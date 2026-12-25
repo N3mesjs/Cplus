@@ -5,9 +5,17 @@ Bolletta::Nodo::Nodo() : next(0) {} // 0 opppure NULL oppure nullptr
 Bolletta::Nodo::Nodo(const Telefonata& t, Nodo *n) 
     : info(t), next(n) {}
 
+Bolletta::Nodo::~Nodo(){
+    if(next != nullptr) delete next;
+}
+
 Bolletta::Bolletta() : first(0) {}
 Bolletta::Bolletta(const Bolletta& b) : first(Copia(b.first)){
     //first = Copia(b.first);
+}
+
+Bolletta::~Bolletta() {
+    if(first) delete first;
 }
 
 bool Bolletta::Vuota() const {
@@ -32,6 +40,7 @@ void Bolletta::rimuoviTelefonata(const Telefonata& t){
         } else {
             prec->next = p->next;
         }
+        p->next = nullptr;
         delete p;
     }
 }
@@ -41,6 +50,7 @@ Telefonata Bolletta::estraiUna() {
     Nodo* p = first;
     first = first->next;
     Telefonata aux = p->info;
+    p->next = nullptr;
     delete p;
     return aux;
 }
@@ -50,18 +60,19 @@ Bolletta::Nodo* Bolletta::Copia(const Nodo* ptr){
     else return new Nodo(ptr->info, Copia(ptr->next));
 }
 
-void Bolletta::Distruggi(const Nodo* ptr){
-    if(!ptr) return;
+void Bolletta::Distruggi(Nodo* ptr){
+    /*if(!ptr) return;
     else {
-        distruggi(ptr->next);
+        Distruggi(ptr->next);
         delete ptr;
-    }
+    }*/
+    delete ptr;
 }
 
-Bolletta& operator=(const Bolletta& y) {
+Bolletta& Bolletta::operator=(const Bolletta& y) {
     if(this != &y){
         Distruggi(first);
-        first = copia(y.first);
+        first = Copia(y.first);
     }
 
     return *this;
