@@ -42,16 +42,16 @@ class Container {
         class Iterator {
             friend class Container;
             private:
-                Contenitore::Node* ptr;
+                Container::Node* ptr;
             public:
                 bool operator==(const Iterator&);
-                bool operator!=(cont Iterator&);
+                bool operator!=(const Iterator&);
                 Iterator& operator++();
-        }
+        };
 
         Iterator begin() const;
         Iterator end() const;
         int& operator[](const Iterator& it) const;
-}
+};
 
 #endif

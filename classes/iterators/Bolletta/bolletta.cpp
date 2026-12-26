@@ -77,3 +77,10 @@ Bolletta& Bolletta::operator=(const Bolletta& y) {
 
     return *this;
 }
+
+//Iterator methods
+bool Iterator::operator==(const Iterator& it) const {
+    return ptr == it.ptr
+}
+
+bool Iterator::operator!=(const Iterato)

@@ -1,39 +1,41 @@
 #include "container.h"
 
-Container::Node::Node(int x, Node* n)
-    : info(x), next(first) {}
+Container::Container() : first(nullptr) {}
 
-Container::aggiungiInTesta(int x){
+Container::Node::Node(int x, Node* n)
+    : info(x), next(n) {}
+
+void Container::aggiungiInTesta(int x){
     first = new Node(x, first);
 }
 
-Container::Iterator& Container::Iterator::operator==(const Iterator& i){
+bool Container::Iterator::operator==(const Iterator& i){
     return ptr == i.ptr;
 }
 
-Container::Iterator& Container::Iterator::operator!=(const Iterator& i){
+bool Container::Iterator::operator!=(const Iterator& i){
     return ptr != i.ptr;
 }
 
 Container::Iterator& Container::Iterator::operator++(){
-    if(ptr) {
+    //if(ptr) {
         ptr = ptr->next; 
         return *this;
-    }
+    //}
 }
 
 Container::Iterator Container::begin() const {
     Iterator aux;
-    aux.punt = first;
+    aux.ptr = first;
     return aux;
 }
 
 Container::Iterator Container::end() const {
     Iterator aux;
-    aux.punt = nullptr;
+    aux.ptr = nullptr;
     return aux;
 }
 
 int& Container::operator[](const Container::Iterator& it) const {
-    return it.punt->info;
+    return it.ptr->info;
 }

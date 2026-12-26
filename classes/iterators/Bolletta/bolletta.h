@@ -18,6 +18,17 @@ class Bolletta {
         static Nodo* Copia(const Nodo*);
         static void Distruggi(Nodo*);
     public:
+        class Iterator {
+            friend class Bolletta;
+            private:
+                Bolletta::Nodo* ptr;
+            public:
+                bool operator==(const Iterator&) const;
+                bool operator!=(const Iterator&) const ;
+                Iterator& operator++(); //++it
+                Iterator operator++(int); //it++
+        }
+
         Bolletta();
         Bolletta(const Bolletta&);
         ~Bolletta();
@@ -27,6 +38,10 @@ class Bolletta {
         Telefonata estraiUna();
 
         Bolletta& operator=(const Bolletta&);
+
+        Iterator begin() const;
+        Iteratod end() const;
+        telefonata& operator[](const Iterator&) const;
 };
 
 #endif
