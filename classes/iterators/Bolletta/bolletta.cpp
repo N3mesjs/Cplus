@@ -1,7 +1,7 @@
 #include "bolletta.h"
+#include "telefonata.h"
 #include <iostream>
 
-Bolletta::Nodo::Nodo() : next(0) {} // 0 opppure NULL oppure nullptr
 Bolletta::Nodo::Nodo(const Telefonata& t, Nodo *n) 
     : info(t), next(n) {}
 
@@ -79,8 +79,45 @@ Bolletta& Bolletta::operator=(const Bolletta& y) {
 }
 
 //Iterator methods
-bool Iterator::operator==(const Iterator& it) const {
-    return ptr == it.ptr
+bool Bolletta::Iterator::operator==(const Bolletta::Iterator& it) const {
+    return ptr == it.ptr;
 }
 
-bool Iterator::operator!=(const Iterato)
+bool Bolletta::Iterator::operator!=(const Bolletta::Iterator& it) const {
+    return ptr != it.ptr;
+}
+
+Bolletta::Iterator& Bolletta::Iterator::operator++() {
+    if(ptr) ptr = ptr->next;
+
+    return *this;
+}
+
+Bolletta::Iterator Bolletta::Iterator::operator++(int){
+    Iterator aux = *this;
+    if(ptr) ptr = ptr->next;
+    return aux;
+}
+
+Bolletta::Iterator Bolletta::begin() const {
+    Iterator aux;
+    aux.ptr = first;
+    return aux;
+}
+
+Bolletta::Iterator Bolletta::end() const {
+    Iterator aux;
+    aux.ptr = nullptr;
+    return aux;
+}
+
+/*
+Operator-> return a pointer to a class or object of a class,
+thats why we assign it to a poiner variable
+*/
+Telefonata* Bolletta::Iterator::operator->() const  { return &(ptr->info); }
+Telefonata& Bolletta::Iterator::operator*() const { return ptr->info; }
+
+Telefonata& Bolletta::operator[](const Iterator& it) const {
+    return it.ptr->info;
+}

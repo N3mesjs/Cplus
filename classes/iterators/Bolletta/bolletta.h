@@ -6,7 +6,6 @@ class Bolletta {
     private:
         class Nodo {
             public: 
-                Nodo();
                 Nodo(const Telefonata&, Nodo*);
                 ~Nodo();
                 
@@ -27,7 +26,10 @@ class Bolletta {
                 bool operator!=(const Iterator&) const ;
                 Iterator& operator++(); //++it
                 Iterator operator++(int); //it++
-        }
+
+                Telefonata& operator*() const;
+                Telefonata* operator->() const;
+        };
 
         Bolletta();
         Bolletta(const Bolletta&);
@@ -40,8 +42,8 @@ class Bolletta {
         Bolletta& operator=(const Bolletta&);
 
         Iterator begin() const;
-        Iteratod end() const;
-        telefonata& operator[](const Iterator&) const;
+        Iterator end() const;
+        Telefonata& operator[](const Iterator&) const;
 };
 
 #endif
