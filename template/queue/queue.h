@@ -38,6 +38,8 @@ class Queue {
     private:
         QueueItem<T>* first;
         QueueItem<T>* last;
+
+        static int contatore;
     public: 
         Queue();
         ~Queue();
@@ -55,6 +57,9 @@ template <typename T>
 Queue<T>::Queue() : first(nullptr), last(nullptr) {}
 
 template <typename T>
+Queue<T>::contatore = 0;
+
+template <typename T>
 bool Queue<T>::empty() const {
     return first == nullptr;
 }
@@ -67,6 +72,8 @@ void Queue<T>::push(const T& val) {
         last->next = new QueueItem<T>(val);
         last = last->next;
     }
+
+    contatore++;
 }
 
 template <typename T>
@@ -83,6 +90,7 @@ T Queue<T>::pop(){
     T aux = p->info;
     delete p;
 
+    contatore--;
     return aux;
 }
 

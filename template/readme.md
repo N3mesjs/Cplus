@@ -155,3 +155,164 @@ template <class Tp> friend int A<Tp>::fun();
 | `friend void f();` / `friend class B;` | Non-template | `f`/`B` is a friend of **all** `C<T>` |
 | `friend void f<T>(...);` | Bound | **1-to-1**: only `f<T>` with `C<T>` |
 | `template <class V> friend void f(const C<V>&);` | Unbound | **Many-to-many**: any `f<V>` with any `C<T>` |
+
+---
+
+```markdown
+# Nested Classes, Dependent Names, and Static Members in C++ Class Templates
+
+This guide covers how to organize internal helper classes inside a class template using **nested classes**, how to disambiguate dependent names with `typename` and `template`, how to handle **forward declarations**, and how **static data members** behave across template instantiations.
+
+---
+
+## 1. Nested Classes in Class Templates
+
+Instead of exposing a helper class like `QueueItem<T>` at global scope, you can nest it inside the `private:` section of `Queue<T>`. This enforces true **information hiding**: external code cannot see or instantiate `QueueItem`.
+
+```cpp
+template <class T>
+class Queue {
+private:
+    // Nested class bound to Queue<T>'s parameter T
+    class QueueItem {
+    public:
+        QueueItem(const T& val);
+        T info;
+        QueueItem* next;
+    };
+
+    QueueItem *primo, *ultimo;
+    // ...
+};
+
+```
+
+### Key Rules
+
+* **Access rights:** A nested class is just like any other member. The enclosing class (`Queue<T>`) has **no special access** to the `private` members of its nested class (`QueueItem`). Either make `QueueItem`'s members `public` (still hidden because the class itself is `private` inside `Queue`) or declare `friend class Queue<T>;` inside `QueueItem`.
+* **Implicit type:** Inside `Queue<T>`, `QueueItem` is not a standalone template—it is an **implicit type** that automatically depends on the enclosing template parameter `T`.
+
+---
+
+## 2. Dependent Names: `typename` vs. `template`
+
+When accessing a member inside a template using `::`, `.`, or `->` (e.g., `C<T>::something`), the compiler does not yet know what `T` is. It cannot tell whether `something` is a static variable, a type, or a template. You must disambiguate using two keywords:
+
+### `typename` (for dependent types)
+
+Use `typename` whenever you refer to a **nested type or typedef** that depends on a template parameter `T` (outside the enclosing class scope).
+
+```cpp
+template <class T>
+void templateFun(typename C<T>::D d) {
+    typename C<T>::X x;      // X is a nested class inside C<T>
+    typename C<T>::D d2 = d; // D is a nested class inside C<T>
+}
+
+```
+
+* **Not needed** when inside `C<T>` itself (just write `D`).
+* **Not needed** when the type is concrete and does not depend on `T` (e.g., `Queue<int>::QueueItem`).
+
+### `template` (for dependent templates)
+
+Use `template` immediately before the name of a **nested class template or method template** accessed through a dependent type or object. Without it, the compiler interprets `<` as the "less than" operator rather than template arguments.
+
+```cpp
+// Nested class template: needs BOTH typename and template
+typename C<T>::template E<int> e;
+e.fun1();
+
+// Nested member function template: needs template (not typename)
+C<T> c;
+c.template fun2<int>();
+
+```
+
+---
+
+## 3. Forward Declarations & `operator<<` for Nested Classes
+
+When combining a nested `QueueItem` with external `operator<<` overloads, strict forward-declaration rules apply:
+
+* **Allowed:** Forward-declaring the outer class template (`Queue`) and its `operator<<`.
+* **Forbidden:** Forward-declaring a nested class (`template <class T> class Queue<T>::QueueItem;` is illegal in C++).
+
+```cpp
+// Forward declarations
+template <class T> class Queue;
+template <class T> std::ostream& operator<<(std::ostream& os, const Queue<T>&);
+
+template <class T>
+class Queue {
+    // Requires the forward declaration above
+    friend std::ostream& operator<< <T>(std::ostream& os, const Queue<T>&);
+
+private:
+    class QueueItem {
+        friend class Queue<T>;
+        friend std::ostream& operator<< <T>(std::ostream& os, const Queue<T>&);
+        friend std::ostream& operator<< <T>(std::ostream& os, const typename Queue<T>::QueueItem&);
+
+    private:
+        T info;
+        QueueItem* next;
+    };
+
+    QueueItem *primo, *ultimo;
+
+public:
+    // ...
+};
+
+// External definition of operator<< for Queue<T>
+template <class T>
+std::ostream& operator<<(std::ostream& os, const Queue<T>& q) {
+    // ...
+    return os;
+}
+
+// External definition of operator<< for Queue<T>::QueueItem
+template <class T>
+std::ostream& operator<<(std::ostream& os, const typename Queue<T>::QueueItem& qi) {
+    os << qi.info;
+    return os;
+}
+
+```
+
+---
+
+## 4. Static Data Members in Class Templates
+
+A `static` data member inside a class template is **shared across all objects of the same template instantiation** (e.g., all `Queue<int>` instances share one counter), while different instantiations (`Queue<int>` vs. `Queue<double>`) each get their own independent static variable.
+
+```cpp
+template <class T>
+class Queue {
+private:
+    static int counter;
+    // ...
+};
+
+// Must be initialized OUTSIDE the class (never in the constructor!)
+template <class T>
+int Queue<T>::counter = 0;
+
+```
+
+* **Lazy instantiation:** A static data member is instantiated (and allocates memory) **only if it is actually used**. Simply declaring it does not reserve memory.
+
+---
+
+## Quick Summary
+
+| Keyword / Pattern | Purpose | Example |
+| --- | --- | --- |
+| `typename` | Tells the compiler a dependent name is a **type** | `typename Queue<T>::QueueItem qi` |
+| `template` | Tells the compiler a dependent name is a **template** (`<` is not less-than) | `typename C<T>::template E<int> e;` / `c.template fun2<int>();` |
+| `static` init | Defines and initializes a class-wide variable per instantiation `T` | `template <class T> int Queue<T>::counter = 0;` |
+
+```
+
+```
