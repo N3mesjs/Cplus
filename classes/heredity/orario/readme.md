@@ -434,3 +434,356 @@ int main(void){
 }
 ```
 
+---
+
+# Constructors, Copy Constructors, and Assignment Operators in Derived Classes (C++)
+
+When a derived class `D` inherits from a base class `B`, every `D` object contains a **`B` subobject** in memory followed by `D`'s own data members. This guide explains how C++ builds, copies, and assigns both parts—and the classic bugs that happen when you redefine these functions without explicitly handling the base class.
+
+---
+
+## 1. Constructors in Derived Classes
+
+### The 3-Step Execution Order (Always Enforced)
+Whenever any constructor of `D` (directly derived from `B`) runs, C++ executes these three steps in a strict, fixed order:
+
+1. **Base class subobject (`B`):** Calls the constructor of `B` listed in `D`'s member initializer list—or implicitly calls `B`'s **default constructor** if none is specified.
+2. **`D`'s own data members:** Constructs all data members declared in `D` (regardless of `private`, `protected`, or `public`), strictly in their **declaration order inside the class**—ignoring the order written in the initializer list.
+3. **Constructor body:** Runs the code inside `{ ... }` of `D`'s constructor.
+
+> **Important:** The exact same rule applies to `B` itself (its own data members are constructed before `B`'s constructor body runs) and even to **copy constructors**, because copy constructors are still constructors.
+
+### Implicit Default Constructor
+The compiler generates a default constructor for `D` **only if you declare no constructors at all** in `D`. When invoked, it:
+1. Calls `B`'s default constructor.
+2. Default-constructs all of `D`'s own data members (calling the default constructor for class-type members; leaving built-in types like `int` uninitialized unless given a default member initializer).
+
+### Example 1: Implicit vs. Explicit Base Initialization (`dataora` / `orario`)
+```cpp
+// Implicitly calls orario() -> orario(0, 0, 0) first
+dataora::dataora() : giorno(1), mese(1), anno(2000) {}
+
+// Explicitly passes parameters to orario(int, int, int)
+dataora::dataora(int a, int me, int g, int o, int m, int s)
+    : orario(o, m, s), giorno(g), mese(me), anno(a) {}
+
+int main() {
+    dataora d1;
+    // d1.Ore() == 0, d1.Giorno() == 1
+
+    dataora d2(2020, 11, 17, 11, 55, 13);
+    // d2.Ore() == 11, d2.Giorno() == 17
+}
+```
+
+### Example 2: Compiler-Generated Default Constructor
+```cpp
+#include <iostream>
+
+class Z {
+public:
+    Z() { std::cout << "Z0 "; }
+};
+
+class C {
+private:
+    int x;
+public:
+    C(int z = 1) : x(z) { std::cout << "C01 "; } // acts as default constructor
+};
+
+class D : public C {
+private:
+    int y; // uninitialized built-in type
+    Z z;
+    // No constructor declared -> compiler generates default constructor
+};
+
+int main() {
+    D d; // Output: C01 Z0
+}
+```
+
+### Example 3: Initializer List Order vs. Actual Execution Order
+```cpp
+#include <iostream>
+
+class Z {
+public:
+    Z()         { std::cout << "Z0 "; }
+    Z(double d) { std::cout << "Z1 "; }
+};
+
+class C {
+private:
+    int x;
+    Z w; // declared AFTER x
+public:
+    // Even though w is listed before x, x is initialized FIRST
+    C() : w(6.28), x(8) { std::cout << x << " C0 "; }
+    C(int z) : x(z)     { std::cout << x << " C1 "; }
+};
+
+class D : public C {
+private:
+    int y;
+    Z z;
+public:
+    D() : y(0)                      { std::cout << "D0 "; }
+    // Even though C(a) is listed LAST, C(a) still runs FIRST
+    D(int a) : y(a), z(3.14), C(a)  { std::cout << "D1 "; }
+};
+
+int main() {
+    D d;    std::cout << "UNO\n"; // Output: Z1 8 C0 Z0 D0 UNO
+    D e(4); std::cout << "DUE";   // Output: Z0 4 C1 Z1 D1 DUE
+}
+```
+
+**Step-by-step trace:**
+* **`D d;` → `Z1 8 C0 Z0 D0 UNO`**
+  1. `C()` runs implicitly first: initializes `x = 8`, constructs `w(6.28)` (`Z1 `), then runs body (`8 C0 `).
+  2. `D`'s own members: sets `y = 0`, constructs `z()` (`Z0 `).
+  3. `D()` body: prints `D0 `.
+* **`D e(4);` → `Z0 4 C1 Z1 D1 DUE`**
+  1. `C(4)` runs first despite being last in the list: sets `x = 4`, default-constructs `w()` (`Z0 `), then runs body (`4 C1 `).
+  2. `D`'s own members: sets `y = 4`, constructs `z(3.14)` (`Z1 `).
+  3. `D(int)` body: prints `D1 `.
+
+---
+
+## 2. Copy Constructors in Derived Classes
+
+Writing `D e = d;` (initializing a **new** object from an existing one) calls the **copy constructor**—not `operator=`.
+
+### Case A: Compiler-Generated Copy Constructor (Default Behavior)
+If you do **not** declare a copy constructor in `D`, the compiler generates one that calls `B`'s copy constructor for the base subobject and then copies each of `D`'s own members.
+
+```cpp
+#include <iostream>
+
+class Z {
+public:
+    Z()           { std::cout << "Z0 "; }
+    Z(const Z& x) { std::cout << "Zc "; }
+};
+
+class C {
+private:
+    Z w;
+public:
+    C()                   { std::cout << "C0 "; }
+    C(const C& x) : w(x.w){ std::cout << "Cc "; } // explicitly copies w
+};
+
+class D : public C {
+private:
+    Z z;
+public:
+    D() { std::cout << "D0 "; }
+    // Copy constructor NOT redefined -> compiler-generated version used
+};
+
+int main() {
+    D d;     std::cout << "UNO\n"; // Output: Z0 C0 Z0 D0 UNO
+    D e = d; std::cout << "DUE";   // Output: Zc Cc Zc DUE
+}
+```
+
+**Trace (grouped by class):**
+* `D d;` → `[Z0 C0]` (`C::w`, then `C()` body) → `[Z0 D0]` (`D::z`, then `D()` body) → `UNO`.
+* `D e = d;` → `[Zc Cc]` (`C::w` copied via `w(x.w)`, then `C(const C&)` body) → `Zc` (`D::z` copied; no `Dc` because `D`'s copy constructor is compiler-generated) → `DUE`.
+
+### Case B: Badly Redefined Copy Constructor (Classic Bug)
+As soon as you write your own copy constructor in `D`, the compiler **stops** copying the base subobject and own members automatically. If you omit them from the initializer list, their **default constructors** run instead!
+
+```cpp
+class D : public C {
+private:
+    Z z;
+public:
+    D()            { std::cout << "D0 "; }
+    D(const D& x)  { std::cout << "Dc "; } // BUG: C and z are NOT copied!
+};
+
+int main() {
+    D d;     std::cout << "UNO\n"; // Output: Z0 C0 Z0 D0 UNO
+    D e = d; std::cout << "DUE";   // Output: Z0 C0 Z0 Dc DUE
+}
+```
+
+### Case C: Properly Redefined Copy Constructor
+Explicitly delegate the base subobject and each own member in the initializer list:
+
+```cpp
+D(const D& x) : C(x), z(x.z) {
+    std::cout << "Dc ";
+}
+// Output for `D e = d;`: Zc Cc Zc Dc DUE
+```
+
+* `C(x)` works because of the implicit subtyping conversion **`const D&` → `const B&`** (passing `x` slices the view to its `C` subobject inside `C`'s copy constructor).
+* Remember that the exact same trap applies inside `C` itself: omitting `: w(x.w)` in `C(const C& x)` would default-construct `w` (`Z0`) instead of copying it (`Zc`).
+
+---
+
+## 3. Copy Assignment Operator (`operator=`) in Derived Classes
+
+Writing `e = d;` invokes `operator=` **only when both `e` and `d` already exist**.
+
+> **Crucial Difference from Constructors:** If you redefine `D::operator=` and forget to call `B::operator=`, C++ does **nothing** for the base subobject—it does not even run a default operation. The base subobject in `e` simply keeps its old, stale values.
+
+### Case A: Compiler-Generated `operator=` (Default Behavior)
+When `D` does not redefine `operator=`, the compiler calls `C::operator=` for the base subobject and then assigns each of `D`'s own data members.
+
+```cpp
+#include <iostream>
+
+class Z {
+public:
+    Z()                       { std::cout << "Z0 "; }
+    Z(const Z& x)             { std::cout << "Zc "; }
+    Z& operator=(const Z& x)  { std::cout << "Z= "; return *this; }
+};
+
+class C {
+protected:
+    Z w;
+public:
+    C()                       { std::cout << "C0 "; }
+    C(const C& x) : w(x.w)    { std::cout << "Cc "; }
+    C& operator=(const C& x)  { w = x.w; std::cout << "C= "; return *this; }
+};
+
+class D : public C {
+private:
+    Z z;
+public:
+    D()            { std::cout << "D0 "; }
+    D(const D& x)  { std::cout << "Dc "; }
+    // operator= NOT redefined -> compiler-generated version used
+};
+
+int main() {
+    D d;    std::cout << "UNO\n"; // Output: Z0 C0 Z0 D0 UNO
+    D e;    std::cout << "DUE\n"; // Output: Z0 C0 Z0 D0 DUE
+    e = d;  std::cout << "TRE";   // Output: Z= C= Z= TRE
+}
+```
+
+Trace of `e = d;`:
+1. Calls `C::operator=(d)` → `w = x.w;` (`Z= `), then prints `C= `.
+2. Assigns `D`'s own field: `e.z = d.z;` (`Z= `).
+
+### Case B: Badly Redefined `operator=` (Classic Bug)
+```cpp
+class Z {
+public:
+    int x;
+    Z() : x(0)                { std::cout << "Z0 "; }
+    Z(const Z& other)         { std::cout << "Zc "; }
+    Z& operator=(const Z&)    { std::cout << "Z= "; return *this; }
+    // Note: in real code, also copy `this->x = other.x;`!
+};
+
+class C {
+public:
+    Z w;
+    C()                       { std::cout << "C0 "; }
+    C(const C& other) : w(other.w) { std::cout << "Cc "; }
+    C& operator=(const C& other) { w = other.w; std::cout << "C= "; return *this; }
+};
+
+class D : public C {
+public:
+    Z z;
+    D()            { std::cout << "D0 "; }
+    D(const D& x)  { std::cout << "Dc "; }
+    D& operator=(const D& x) {
+        z = x.z;        // BUG: forgets C's subobject!
+        std::cout << "D= ";
+        return *this;
+    }
+};
+
+int main() {
+    D d; d.w.x = 3; std::cout << "UNO\n";              // Z0 C0 Z0 D0 UNO
+    D e; e.w.x = 5; std::cout << "DUE\n";              // Z0 C0 Z0 D0 DUE
+    e = d;          std::cout << "TRE\n";              // Z= D= TRE (no C= !)
+    std::cout << e.w.x << " " << d.w.x << " QUATTRO";  // 5 3 QUATTRO
+}
+```
+
+Two problems here:
+1. `C::operator=` is **never called**, so `e.w.x` stays `5` instead of updating to `3`.
+2. Trying to manually write `w = x.w;` inside `D::operator=` would not even compile if `w` were `private` in `C`.
+
+### Case C: Properly Redefined `operator=`
+Always delegate the base subobject to `B::operator=(x)` explicitly, then assign `D`'s own members, and return `*this`:
+
+```cpp
+#include <iostream>
+
+class B {
+private:
+    int x;
+public:
+    B(int k = 1) : x(k) {}
+    B& operator=(const B& a) {
+        x = a.x;
+        return *this; // always return *this (omitted in the original slide)
+    }
+    void print() const { std::cout << "x=" << x; }
+};
+
+class D : public B {
+private:
+    int z;
+public:
+    D(int k = 2) : B(k), z(k) {}
+
+    D& operator=(const D& x) {
+        if (this != &x) {          // self-assignment guard (essential with heap memory)
+            this->B::operator=(x); // 1. assign the B subobject
+            z = x.z;               // 2. assign D's own fields
+        }
+        return *this;              // 3. return *this for chaining (a = b = c)
+    }
+
+    void print() const { B::print(); std::cout << " z=" << z; }
+};
+
+int main() {
+    D d1(4), d2(5);
+    d1.print(); std::cout << '\n'; // x=4 z=4
+    d2.print(); std::cout << '\n'; // x=5 z=5
+    d1 = d2;
+    d1.print();                    // x=5 z=5
+}
+```
+
+**Why every line matters:**
+* **`B::` qualifier is mandatory:** writing `*this = x;` without `B::` calls `D::operator=` recursively forever (stack overflow).
+* **Works with `private` base members:** `B::operator=` handles `B::x` internally, so `D` never needs direct access.
+* **Parameter conversion:** passing `x` (`const D&`) works because of the conversion `const D&` → `const B&` (also usable internally inside `D` with `protected`/`private` inheritance).
+* **Always `return *this;`:** missing it in a non-`void` `operator=` is undefined behavior and breaks chained assignments like `d1 = d2 = d3;`.
+
+---
+
+## 4. Note on Destruction Order
+
+Destruction runs in the **exact reverse order** of construction:
+1. Body of `~D()`
+2. `D`'s own data members (in reverse declaration order)
+3. Base class destructor `~B()`
+
+---
+
+## Quick Summary
+
+| Operation | Trigger | Compiler-Generated Version | If Redefined Without Calling Base | Correct Custom Pattern |
+| :--- | :--- | :--- | :--- | :--- |
+| **Default Constructor** | `D d;` | Calls `B()`, then default-constructs `D`'s members *(only if no ctor is declared in `D`)* | Calls `B()` implicitly first | `D() : B(...), member(...) {}` |
+| **Parameterized Constructor** | `D d(args);` | *(Not generated)* | Calls `B()` implicitly first | `D(args) : B(...), member(...) {}` |
+| **Copy Constructor** | `D e = d;` *(new object)* | Calls `B(x)`, then copies `D`'s members | Calls **default** `B()` and default-constructs `D`'s members | `D(const D& x) : B(x), z(x.z) {}` |
+| **Copy Assignment (`operator=`)** | `e = d;` *(existing objects)* | Calls `B::operator=(x)`, then assigns `D`'s members | Does **nothing** for `B` (keeps stale base data) | `if (this != &x) { B::operator=(x); z = x.z; } return *this;` |
