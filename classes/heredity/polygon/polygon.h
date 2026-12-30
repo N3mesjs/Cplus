@@ -2,25 +2,26 @@
 #define POL_H
 
 class Point {
-    private:
+private:
     double x, y;
-    public:
-    Point(double a, double b) : x(a), y(b) {};
+public:
+    Point() : x(0), y(0) {}
+    Point(double a, double b) : x(a), y(b) {}
     static double distance(const Point&, const Point&);
-}
+};
 
 class Polygon {
-    protected:
+protected:
     unsigned int numVertex;
     Point* pp; //start of the array of points
 
-    public:
-    Polygon(unsigned int size, const Point* v) : numVertex(size), pp(v) {};
+public:
+    Polygon(unsigned int size, const Point* v);
     ~Polygon();
     Polygon(const Polygon&);
     Polygon& operator=(const Polygon&);
     double perimeter() const;
-}
+};
 
 
 #endif
