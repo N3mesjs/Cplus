@@ -17,10 +17,11 @@ protected:
 
 public:
     Polygon(unsigned int size, const Point* v);
-    ~Polygon();
+    virtual ~Polygon(); // Compiler will always call this and if there is an overriden version also
     Polygon(const Polygon&);
     Polygon& operator=(const Polygon&);
-    double perimeter() const;
+    virtual double perimeter() const = 0; //declared as abstract class
+    virtual double area() const =0;
 };
 
 

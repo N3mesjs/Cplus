@@ -1,5 +1,6 @@
 #include <iostream>
 #include "polygon.h"
+#include "rectangle.h"
 
 int main(void) {
     Point rettangolo[] = {
@@ -9,8 +10,10 @@ int main(void) {
       Point(0, 3)
     };
 
-    Polygon retPol(4, rettangolo);
+    //Polygon retPol(4, rettangolo); polygon is abstract, i cannot use it
 
-    std::cout << retPol.perimeter() << "\n" << std::endl;
+    Polygon* rettangle = new Rectangle(rettangolo);
+
+    std::cout << rettangle->perimeter() << "\n" << std::endl;
     std::cout << Point::distance(rettangolo[1], rettangolo[2]) << "\n" << std::endl;
 }

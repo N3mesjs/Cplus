@@ -4,8 +4,10 @@
 
 class Quadrato : public Rectangle {
     public:
-    Quadrato(Point* v) : Rectangle(v) {};
+    Quadrato(const Point* v) : Rectangle(v) {};
 
-    double perimeter() const;
-    double area() const;
+    double perimeter() const override;
+    double area() const override;
 };
+
+#endif

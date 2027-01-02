@@ -4,9 +4,9 @@
 
 class Rectangle : public Polygon {
     public:
-    Rectangle(Point* v) : Polygon(4, v) {};
-    double area() const;
-    double perimeter() const;
+    Rectangle(const Point* v) : Polygon(4, v) {};
+    double area() const override;
+    double perimeter() const override;
 };
 
 #endif
